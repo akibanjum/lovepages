@@ -115,10 +115,6 @@ input,select{font-size:16px}
 @keyframes noteIn{from{opacity:0;transform:translateY(18px) scale(.9)}}
 .lantern,.balloon .b,.gift b{will-change:transform}
 .btn,.gift,#cake{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-/* keep the letter button's space reserved so the rose never jumps */
-#roseNext{transition:opacity 1.2s ease .8s,transform 1.2s cubic-bezier(.2,.8,.3,1) .8s,visibility 0s linear .8s}
-#roseNext.hidden{display:block!important;visibility:hidden;opacity:0;transform:translateY(14px);transition:none}
-#roseHint{min-height:1.6em}
 </style>
 <style>
 .arc-title{animation:sway 3.5s ease-in-out infinite}
@@ -228,15 +224,6 @@ footer{flex:none}
 <style>.cake-photo img{cursor:pointer;border-radius:22px;transition:none}</style>
 <style>.cake-photo canvas{display:block;margin:0 auto;max-width:100%;max-height:440px;border-radius:22px;cursor:pointer}@media(max-width:600px){.cake-photo canvas{max-height:42svh}}</style>
 <style>@media(max-width:600px){.cake-scene{max-width:none;width:calc(100% + 16px);margin-left:-8px}.cake-photo canvas{width:min(100%,50svh);height:auto;max-height:none}}</style>
-<style>
-/* ---- premium page transitions ---- */
-.page>.content{transition:opacity .24s ease,translate .24s ease,scale .25s ease}
-.page.leaving-page{pointer-events:none}
-.page.leaving-page>.content{opacity:0;translate:0 -10px}
-.veil{position:fixed;inset:0;z-index:35;pointer-events:none;opacity:0;
- background:radial-gradient(circle at 50% 45%,#fffdf6 0,#ffe3ecd9 32%,#e4d8ff99 62%,transparent 85%)}
-@media(prefers-reduced-motion:reduce){.page>.content{transition:none}}
-</style>
 </head>
 
 <body>
@@ -281,7 +268,6 @@ footer{flex:none}
   <div class="content countdown-layout">
     <div class="eyebrow">♡ Every second brings a little magic ♡</div>
     <h1 id="countTitle"><span class="nm">Someone's</span><br><span class="script">Big Day</span></h1>
-    <p class="subtitle">A little surprise is waiting just for you. <br>Let the countdown begin...</p>
 
     <div class="lock-wrap" id="lockIcon">🔒</div>
     <p class="subtitle" id="lockText">Your surprise is waiting for its special moment.</p>
@@ -297,6 +283,22 @@ footer{flex:none}
     <button class="btn primary hidden" id="unlockBtn">🎀 Unlock My Surprise ♡</button>
     <p class="date-caption" id="dateCaption">♡ The special moment is getting closer ♡</p>
   </div>
+</section>
+
+<section class="page hidden" id="glass-page">
+  <div class="content"><div class="fw">
+    <h2>Someone left you a secret</h2>
+    <p id="fwHint" aria-live="polite">Wipe the foggy window with your finger</p>
+    <div class="fwin">
+      <div class="fwview">
+        <i class="moon"></i>
+        <p>The day you were born,<br>the world got<br>a little brighter.</p>
+        <strong id="fwName"></strong>
+      </div>
+      <canvas id="fog" width="340" height="420" tabindex="0" role="button" aria-label="Foggy window. Press Enter to wipe it clear."></canvas>
+    </div>
+    <button type="button" id="fwNext">See your cake 🎂</button>
+  </div></div>
 </section>
 
 <!-- PAGE 3: Cake -->
@@ -332,7 +334,7 @@ footer{flex:none}
 <!-- PAGE 4: Letter -->
 <section class="page hidden" id="rose-page">
   <div class="content">
-    <h1>A rose for<span class="script nm" id="roseName">you</span></h1>
+    <h1>A rose for you<span class="script nm" id="roseName">you</span></h1>
     <p class="subtitle" id="roseHint" aria-live="polite">Watch it grow…</p>
     <button id="roseBtn" aria-label="A blooming rose" disabled style="display:block;width:100%;height:380px;border:0;background:none;padding:0"><canvas id="gl" style="width:100%;height:100%;display:block"></canvas></button>
     <button class="btn primary hidden" id="roseNext">Open Your Birthday Letter 💌</button>
@@ -343,7 +345,7 @@ footer{flex:none}
   <span class="corner-bow">🎀</span>
   <div class="content">
     <div class="eyebrow">♡ A little note from the heart ♡</div>
-    <h1>For <span class="script nm" id="messageName">You</span></h1>
+    <h1>For you<span class="script nm" id="messageName">You</span></h1>
     <p class="subtitle">A few words, wrapped with love. 🎀</p>
     <div class="ornament">୨୧ · ♡ · ୨୧</div>
 
@@ -556,49 +558,15 @@ function stopBirthdaySong(){
 }
 
 function showPage(id){
+  document.querySelectorAll(".page").forEach(page=>page.classList.add("hidden"));
+  $(id).classList.remove("hidden");
   if(id==="cake-page")startBirthdaySong();else stopBirthdaySong();
   const prevPage=currentPage;
   currentPage=id;
+  if(id==="glass-page")resetGlass();
   onBalloonPage(id,prevPage);
   $("demoBack").classList.toggle("hidden",!(demoMode&&id!=="start"));
-  switchPage(id);
-}
-let pageTimer=null,pagesReady=false,veilAnim=null;
-/* soft pearl glow that blooms while one page hands over to the next */
-function glowVeil(){
-  let v=document.querySelector(".veil");
-  if(!v){v=document.createElement("div");v.className="veil";v.setAttribute("aria-hidden","true");document.body.appendChild(v);}
-  if(!v.animate)return;
-  if(veilAnim)veilAnim.cancel();
-  veilAnim=v.animate([{opacity:0},{opacity:.6,offset:.4},{opacity:0}],{duration:600,easing:"ease-in-out"});
-}
-/* the new page arrives one element at a time */
-function revealPage(page){
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  [...page.querySelector(".content").children].filter(el=>el.offsetParent!==null||el.tagName.toLowerCase()==="svg").forEach((el,i)=>{
-    if(!el.animate)return;
-    el.animate([{opacity:0,translate:"0 16px"},{opacity:1,translate:"0 0"}],
-      {duration:500,delay:Math.min(i,5)*55,easing:"cubic-bezier(.16,1,.3,1)",fill:"backwards"});
-  });
-}
-function switchPage(id){
-  clearTimeout(pageTimer);
-  const next=$(id),old=document.querySelector(".page:not(.hidden)");
-  const swap=()=>{
-    document.querySelectorAll(".page").forEach(p=>{
-      p.classList.remove("leaving-page");
-      p.classList.toggle("hidden",p!==next);
-    });
-    if(old!==next&&pagesReady){
-      revealPage(next);
-    }
-    window.scrollTo(0,0);
-    dispatchEvent(new Event("resize"));
-  };
-  if(!pagesReady||!old||old===next||matchMedia("(prefers-reduced-motion: reduce)").matches){swap();return;}
-  old.classList.add("leaving-page");
-  glowVeil();
-  pageTimer=setTimeout(swap,240);
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 function resetDemo(){
   if(timer){clearInterval(timer);timer=null;}
@@ -668,7 +636,7 @@ function openCake(){
   }
   unlocked=true;
   updateNameLabels();
-  showPage("cake-page");
+  showPage("glass-page");
 }
 $("openBtn").addEventListener("click",()=>{
   if(!readForm())return;
@@ -782,7 +750,7 @@ function typeLetter(){
 $("readAgain").addEventListener("click",typeLetter);
 
 function createPetal(){
-  if(document.hidden||["cake-page","rose-page","gift-page"].includes(currentPage)||document.getElementsByClassName("petal").length>=5)return;
+  if(document.hidden||["glass-page","cake-page","rose-page","gift-page"].includes(currentPage)||document.getElementsByClassName("petal").length>=5)return;
   const petal=document.createElement("div");
   petal.className="petal";
   petal.textContent=["🎈","🍭","🧁","✨"][Math.floor(Math.random()*4)];
@@ -796,7 +764,7 @@ setInterval(createPetal,2600);
 
 /* floating balloons */
 const BALLOON_COLORS=["#ff5d8f","#ffd166","#4fcfae","#9b7bff","#6ec6ff","#ff9f7a"];
-const NO_BALLOON_PAGES=["cake-page","rose-page","gift-page"];
+const NO_BALLOON_PAGES=["glass-page","cake-page","rose-page","gift-page"];
 function spawnBalloon(preRoll,startDelay){
   if(NO_BALLOON_PAGES.includes(currentPage))return;
   const box=$("balloons");
@@ -853,7 +821,6 @@ function loadSharedLink(){
   enterCountdown();
 }
 loadSharedLink();
-pagesReady=true;
 </script>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -1047,6 +1014,7 @@ addEventListener("load",()=>setTimeout(()=>{
 window.startRose=()=>{
   try{if(!ready){init3d();ready=true;}}catch(e){toLetter();return;}
   showPage("rose-page");
+  dispatchEvent(new Event("resize"));
   clearTimeout(timer);
   bloomAmt=0;growStart=performance.now()-(reduce?1e4:0);btn.disabled=true;
   $("roseName").textContent=$("messageName").textContent;
@@ -1124,9 +1092,26 @@ x.save();x.setTransform(.96,0,0,.96,22,-100);
 const board=path("M146 190H926Q958 190 961 222L1052 1205Q1055 1242 1018 1242H54Q17 1242 20 1205L111 222Q114 190 146 190Z");
 sh("rgba(50,45,50,.24)",24,6,12);fill(board,grad(200,250,900,1250,"#fffefa","#ffffff","#f4f3ef"));sh("transparent",0);
 /* cake shadow and side */
-x.filter="blur(14px)";oval(625,800,385,170,.12,"rgba(70,60,60,.28)");x.filter="none";
-const side=path("M230 545C225 640 245 700 262 755C330 880 470 940 600 950C760 955 880 870 915 790L985 540C900 760 760 830 610 815C420 795 270 680 230 545Z");
-fill(side,grad(230,0,980,0,"#c9c6c5","#efedeb","#fbfaf8","#e4e1de"));
+/* soft shadow without ctx.filter, so it stays soft in Safari too */
+x.save();x.translate(628,850);x.scale(1,.42);const gs=x.createRadialGradient(0,0,250,0,0,430);gs.addColorStop(0,"rgba(70,58,55,.34)");gs.addColorStop(1,"rgba(70,58,55,0)");oval(0,0,430,430,0,gs);x.restore();
+const H=138,T0=-.0936,T1=Math.PI-.0936;
+const side=new Path2D();side.ellipse(610,525+H,378,294,.12,T0,T1);side.ellipse(610,525,378,294,.12,T1,T0,true);side.closePath();
+/* round buttercream wall: darker edges, soft highlight */
+fill(side,grad(232,0,988,0,"#c4bcb3","#e6e1da","#fbf9f5","#ffffff","#f6f3ee","#e3ded7","#c9c2b9"));
+/* curved line that follows the cake, dy = distance below the top edge */
+const arc=(dy,col,w)=>{x.beginPath();x.ellipse(610,525+dy,378,294,.12,T0,T1);x.strokeStyle=col;x.lineWidth=w;x.stroke();};
+x.save();x.clip(side);
+/* shade under the gold rim */
+arc(8,"rgba(120,100,70,.10)",30);arc(5,"rgba(120,100,70,.12)",14);
+/* smooth spatula strokes */
+for(let i=0;i<70;i++){const dy=20+R()*(H-34),t=R()*2.8,len=.18+R()*.55;x.beginPath();x.ellipse(610,525+dy,378,294,.12,t,t+len);x.strokeStyle=i%2?"rgba(255,255,255,.75)":"rgba(160,145,125,.10)";x.lineWidth=1.5+R()*4;x.stroke();}
+/* fine gold band above the base */
+arc(H-34,"#b8922f",5);arc(H-35.5,"#f6e29a",2);
+arc(H-8,"rgba(100,85,65,.16)",20);
+x.restore();
+/* piped pearl border along the base */
+for(let i=0;i<=54;i++){const t=T0+(T1-T0)*i/54,ex=378*Math.cos(t),ey=294*Math.sin(t),ca=Math.cos(.12),sa=Math.sin(.12),X=610+ex*ca-ey*sa,Y=525+H+ex*sa+ey*ca-6,r=9+4*Math.max(0,Math.sin(t));
+ sh("rgba(70,55,35,.38)",7,1,4);const g=x.createRadialGradient(X-r*.35,Y-r*.4,0,X,Y,r);g.addColorStop(0,"#fff");g.addColorStop(.65,"#f7f3ea");g.addColorStop(1,"#c8c0b2");oval(X,Y,r,r,0,g);sh("transparent",0);}
 /* top */
 const top=()=>{x.beginPath();x.ellipse(610,525,378,294,.12,0,P);};
 top();x.fillStyle=grad(350,300,850,780,"#f4f2ee","#fdfcf9","#f1efea");x.fill();
@@ -1165,7 +1150,7 @@ pearl(752,296,10);pearl(758,314,9);pearl(668,942,12);pearl(810,898,10);
 x.save();x.clip(board);
 /* green hearts and writing */
 const heart=(X,Y,k)=>{x.save();x.translate(X,Y);x.rotate(.2);x.scale(k*1.4,k*1.4);fill(path("M0 12C-26 -4-9 -20 0 -7C10 -20 26 -4 0 12Z"),"#5f8f1f");x.restore();};
-[[175,250],[140,400],[200,470],[115,545],[170,630],[95,720],[165,800],[85,890],[175,940],[930,255],[977,722],[987,832],[975,920],[1005,1040],[970,1150],[840,1190],[752,1192]].forEach(p=>heart(...p,1));
+[[175,250],[140,400],[200,470],[115,545],[170,630],[95,720],[165,800],[85,890],[175,940],[930,255],[990,808],[984,888],[968,962],[1005,1040],[970,1150],[840,1190],[752,1192]].forEach(p=>heart(...p,1));
 heart(645,1180,1.8);
 const el=document.getElementById("messageName"),n=el?el.textContent.trim():"";
 x.fillStyle=x.strokeStyle="#5a861b";x.lineWidth=2;sh("rgba(40,60,0,.3)",2,1,2);
@@ -1175,9 +1160,51 @@ x.restore();x.restore();
 }
 paint();
 if(document.fonts)document.fonts.load("700 84px Kalam").then(paint,()=>{});
-const nm=document.getElementById("messageName");if(nm){let painted=nm.textContent;new MutationObserver(()=>{if(nm.textContent!==painted){painted=nm.textContent;paint();}}).observe(nm,{childList:true,characterData:true,subtree:true});}
+const nm=document.getElementById("messageName");if(nm)new MutationObserver(paint).observe(nm,{childList:true,characterData:true,subtree:true});
 c.addEventListener("click",releaseLantern);
 c.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();releaseLantern();}});
+})();
+</script>
+<style>
+.fw{user-select:none;-webkit-user-select:none;position:relative;z-index:5;text-align:center;color:var(--ink)}
+.fw h2{margin:0;font-family:Pacifico,cursive;font-weight:400;font-size:25px;color:#d94f78}
+.fw>p{margin:6px 0 14px}
+.fwin{position:relative;width:min(340px,100%);aspect-ratio:17/21;margin:0 auto 20px;border:10px solid #fffaf0;border-radius:180px 180px 18px 18px;outline:3px solid var(--ink);overflow:hidden;box-shadow:0 14px 30px #4a22504d}
+.fwview{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:50px 18px 10px;color:#fff;background:radial-gradient(circle at 18% 82%,#ffd87a99 0 16px,transparent 30px),radial-gradient(circle at 78% 90%,#ff9ec499 0 22px,transparent 40px),radial-gradient(circle at 88% 62%,#9ed0ff77 0 10px,transparent 22px),radial-gradient(#fffc 1px,transparent 2px) 0 0/43px 57px,linear-gradient(#161245,#52307a 62%,#c8628f)}
+.fwview .moon{position:absolute;top:42px;width:58px;height:58px;border-radius:50%;box-shadow:-15px 9px 0 0 #ffe9a8;transform:translate(9px,-5px);filter:drop-shadow(0 0 10px #ffd87a)}
+.fwview p{margin:30px 0 14px;font:400 23px/1.55 Pacifico,cursive}
+.fwview strong{font-size:19px;color:#ffe9a8}
+#fog{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;transition:opacity 1.2s}
+#fog.clear{opacity:0;pointer-events:none}
+#fwNext{visibility:hidden;font:inherit;font-weight:700;padding:12px 26px;border-radius:40px;border:3px solid var(--ink);background:#ffd66b;color:var(--ink);cursor:pointer}
+</style>
+<script>
+(function(){
+  const cv=document.getElementById("fog"),g=cv.getContext("2d"),next=document.getElementById("fwNext"),hint=document.getElementById("fwHint");
+  let last=null,cells=new Set();
+  window.resetGlass=function(){
+    const n=document.getElementById("messageName"),t=n?n.textContent.trim():"";
+    document.getElementById("fwName").textContent="Happy Birthday"+(t&&t!=="You"?" "+t:"")+" ♡";
+    cells=new Set();last=null;cv.classList.remove("clear");next.style.visibility="hidden";
+    hint.textContent="Wipe the foggy window with your finger";
+    g.globalCompositeOperation="source-over";g.clearRect(0,0,340,420);
+    g.fillStyle="rgba(226,229,240,.96)";g.fillRect(0,0,340,420);
+    for(let i=0;i<260;i++){const x=Math.random()*340,y=Math.random()*420,r=1+Math.random()*3;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle="rgba(255,255,255,.85)";g.fill();}
+    g.fillStyle="#7d6f96";g.font="30px Pacifico,cursive";g.textAlign="center";g.fillText("wipe me ♡",170,230);
+  };
+  const done=()=>{cv.classList.add("clear");next.style.visibility="visible";hint.textContent="There it is ✨";};
+  function wipe(e){
+    const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*340/r.width,y=(e.clientY-r.top)*420/r.height;
+    const from=last||[x,y];
+    g.globalCompositeOperation="destination-out";g.lineCap="round";g.lineWidth=58;g.strokeStyle="#000";
+    g.beginPath();g.moveTo(from[0],from[1]);g.lineTo(x+.1,y);g.stroke();last=[x,y];
+    cells.add((x/48|0)+","+(y/48|0));
+    if(cells.size>=26)done();
+  }
+  cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);last=null;wipe(e);});
+  cv.addEventListener("pointermove",e=>{if(cv.hasPointerCapture(e.pointerId))wipe(e);});
+  cv.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();done();}});
+  next.addEventListener("click",()=>showPage("cake-page"));
 })();
 </script>
 </body>
