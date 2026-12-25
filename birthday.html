@@ -210,7 +210,7 @@ footer{flex:none}
 @keyframes bsway{from{transform:rotate(-6deg) translateX(-8px)}to{transform:rotate(6deg) translateX(8px)}}
 @media(prefers-reduced-motion:reduce){.balloon{display:none}}
 /* ---- phone: every page fits one screen, no scrolling ---- */
-@media(max-width:600px){
+@media (max-width:600px),(max-height:500px) and (pointer:coarse){
  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
  body{height:100vh;height:100dvh;min-height:0}
  .page{flex:1 1 0;min-height:0;align-items:center;padding:54px 12px 8px}
@@ -254,6 +254,9 @@ footer{flex:none}
         <select id="year" aria-label="Birthday year"><option value="">Year</option></select>
       </div>
 
+      <label for="born">🎂 Birth year</label>
+      <select id="born"><option value="">Birth year</option></select>
+
       <button class="btn primary" id="openBtn">🎀 Open Birthday Surprise ♡</button>
       <button class="btn soft" id="linkBtn">♡ Generate Birthday Link ↗</button>
       <div class="status" id="status" aria-live="polite"></div>
@@ -288,18 +291,43 @@ footer{flex:none}
 <section class="page hidden" id="glass-page">
   <div class="content"><div class="fw">
     <h2>Someone left you a secret</h2>
-    <p id="fwHint" aria-live="polite">Wipe the foggy window with your finger</p>
-    <div class="fwin">
-      <div class="fwview">
-        <i class="moon"></i>
-        <p>The day you were born,<br>the world got<br>a little brighter.</p>
-        <strong id="fwName"></strong>
-      </div>
-      <canvas id="fog" width="340" height="420" tabindex="0" role="button" aria-label="Foggy window. Press Enter to wipe it clear."></canvas>
+    <p id="fwHint" aria-live="polite"></p>
+    <div class="pop-stage">
+      <button type="button" id="puff" aria-label="Press and hold to blow up the balloon"><i></i></button>
+      <div id="popMsg"><p>The day you were born,<br>the world got<br>a little brighter.</p><strong id="fwName"></strong></div>
     </div>
-    <button type="button" id="fwNext">See your cake 🎂</button>
+    <button type="button" id="fwNext">Next surprise ✨</button>
   </div></div>
 </section>
+
+<!-- Age -->
+<section class="page hidden" id="age-page">
+  <div class="content">
+    <h1 class="age-title">Counting the years of<span class="script nm" id="ageName"></span></h1>
+    <div class="cal" id="cal" role="img"><b id="calYear"></b><div id="calNum">0</div><span>years</span></div>
+    <div class="born" id="bornBox"><span>It all began in</span><strong id="bornYear"></strong></div>
+    <p class="quote" id="ageLine" aria-live="polite"></p>
+    <button class="btn primary" id="ageNext">See your cake 🎂</button>
+  </div>
+</section>
+<style>
+.age-title{font-size:clamp(22px,6vw,32px)!important}
+.age-title .script{font-size:2em}
+.cal{width:min(230px,66vw);margin:0 auto 14px;background:var(--cream);border:3px solid var(--ink);border-radius:24px;box-shadow:7px 8px 0 var(--ink);overflow:hidden;perspective:600px;cursor:pointer;padding-bottom:8px}
+.cal b{display:block;background:var(--berry);border-bottom:3px solid var(--ink);font-size:24px;padding:5px}
+#calNum{font-size:min(104px,14svh);font-weight:800;line-height:1.2;color:#e83e76}
+.cal span{display:block;font-weight:700}
+#calNum.flip{animation:flip .16s}@keyframes flip{from{transform:rotateX(-90deg)}}
+.born{margin:0 0 16px;visibility:hidden}.born.show{visibility:visible}
+.born>span{display:block;font:22px 'Pacifico',cursive;color:#c3245d}
+.born strong{display:flex;justify-content:center;gap:7px;margin-top:20px}
+.born i{font-style:normal;font-size:34px;width:48px;line-height:56px;background:var(--butter);border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink)}
+.born.show i{animation:drop .8s cubic-bezier(.2,1.6,.4,1) both,wave 1.8s ease-in-out infinite}
+@keyframes drop{from{opacity:0;transform:translateY(-90px) rotate(-30deg) scale(.4)}}
+@keyframes wave{50%{translate:0 -6px}}
+@media (prefers-reduced-motion:reduce){#calNum.flip,.born.show i{animation:none}}
+#ageLine{margin:0}
+</style>
 
 <!-- PAGE 3: Cake -->
 <section class="page hidden" id="cake-page">
@@ -371,6 +399,7 @@ const monthNames = [
 
 let birthdayName = "";
 let birthdayDate = "";
+let birthYear = 0;
 let timer = null;
 let typingTimer = null;
 let unlocked = false;
@@ -392,6 +421,7 @@ function initDateSelectors(){
     option.textContent=y;
     $("year").appendChild(option);
   }
+  for(let y=now.getFullYear();y>=1920;y--)$("born").add(new Option(y,y));
   updateDays();
 }
 function updateDays(){
@@ -433,6 +463,12 @@ function readForm(){
     $("status").textContent="♡ Please select a valid day, month and year.";
     return false;
   }
+  const born=Number($("born").value);
+  if(!born||born>=Number(date.slice(0,4))){
+    $("status").textContent="🎂 Please select a birth year earlier than the birthday year.";
+    return false;
+  }
+  birthYear=born;
   birthdayName=name.slice(0,50);
   birthdayDate=date;
   $("status").textContent="";
@@ -450,7 +486,7 @@ function getTargetTime(){
 function makeShareLink(){
   const url=new URL(location.href);
   url.hash="";
-  url.search="b="+birthdayDate.replace(/-/g,"")+"-"+encodeURIComponent(birthdayName);
+  url.search="b="+birthdayDate.replace(/-/g,"")+"-"+encodeURIComponent(birthdayName)+"&y="+birthYear;
   url.pathname=url.pathname.replace(/\/index\.html$/,"/");
   return url.href;
 }
@@ -529,17 +565,18 @@ function startBirthdaySong(){
   try{
     if(!songAudio){
       const Ctx=window.AudioContext||window.webkitAudioContext;
-      if(!Ctx)return;
+      if(!Ctx){songDone=true;return;}
       songAudio=new Ctx();
     }
     if(songAudio.state==="suspended")songAudio.resume();
     songBus=makeBus();
-  }catch(e){return;}
+  }catch(e){songDone=true;return;}
   let i=0;
   (function next(){
     if(id!==songId)return;
     if(i>=SONG_NOTES.length){
       i=0;
+      songDone=true;openGifts();
       setTimeout(next,2400);
       return;
     }
@@ -557,7 +594,13 @@ function stopBirthdaySong(){
   }
 }
 
+var waits={},songDone=false,wishEnd=0;
+function openGifts(){if(songDone&&wishEnd)unlock("messageBtn",Math.max(0,wishEnd-Date.now()));}
+function lock(id){clearTimeout(waits[id]);waits[id]=0;$(id).classList.add("wait");}
+function unlock(id,ms){if(!waits[id])waits[id]=setTimeout(()=>$(id).classList.remove("wait"),ms);}
 function showPage(id){
+  if(id==="cake-page"){lock("messageBtn");songDone=false;wishEnd=0;}
+  if(id==="gift-page"&&document.querySelector(".gift:not(:disabled)"))lock("letterBtn");
   document.querySelectorAll(".page").forEach(page=>page.classList.add("hidden"));
   $(id).classList.remove("hidden");
   if(id==="cake-page")startBirthdaySong();else stopBirthdaySong();
@@ -689,6 +732,7 @@ function releaseLantern(){
   $("wishHint").textContent=LOVE_NOTES[loveCount++%LOVE_NOTES.length];
   $("wishBtn").textContent="🏮 Release Another";
   if($("confetti").getElementsByClassName("lantern").length>18)return;
+  let gone=0;
   for(let i=0;i<9;i++){
     const l=document.createElement("span");
     l.className="lantern";
@@ -699,8 +743,11 @@ function releaseLantern(){
     l.style.animationDuration=(4+Math.random()*2.5)+"s";
     l.style.animationDelay=Math.random()*1.2+"s";
     $("confetti").appendChild(l);
+    gone=Math.max(gone,parseFloat(l.style.animationDelay)+parseFloat(l.style.animationDuration)*.85);
     setTimeout(()=>l.remove(),8000);
   }
+  if(!wishEnd)wishEnd=Date.now()+gone*1000;
+  openGifts();
 }
 
 $("wishBtn").addEventListener("click",releaseLantern);
@@ -716,6 +763,7 @@ document.querySelectorAll(".gift").forEach(box=>box.addEventListener("click",()=
   });
   $("wishes").appendChild(wish);
   makeConfetti();
+  if(!document.querySelector(".gift:not(:disabled)"))unlock("letterBtn",1500);
 }));
 $("letterBtn").addEventListener("click",()=>{
   startRose();
@@ -737,6 +785,7 @@ function typeLetter(){
   const output=$("typedMessage");
   const full=letterText();
   output.textContent="";
+  lock("readAgain");
   let index=0;
   typingTimer=setInterval(()=>{
     output.textContent+=full.charAt(index);
@@ -744,13 +793,14 @@ function typeLetter(){
     if(index>=full.length){
       clearInterval(typingTimer);
       typingTimer=null;
+      unlock("readAgain",300);
     }
   },22);
 }
 $("readAgain").addEventListener("click",typeLetter);
 
 function createPetal(){
-  if(document.hidden||["glass-page","cake-page","rose-page","gift-page"].includes(currentPage)||document.getElementsByClassName("petal").length>=5)return;
+  if(document.hidden||["glass-page","age-page","cake-page","rose-page","gift-page"].includes(currentPage)||document.getElementsByClassName("petal").length>=5)return;
   const petal=document.createElement("div");
   petal.className="petal";
   petal.textContent=["🎈","🍭","🧁","✨"][Math.floor(Math.random()*4)];
@@ -764,7 +814,7 @@ setInterval(createPetal,2600);
 
 /* floating balloons */
 const BALLOON_COLORS=["#ff5d8f","#ffd166","#4fcfae","#9b7bff","#6ec6ff","#ff9f7a"];
-const NO_BALLOON_PAGES=["glass-page","cake-page","rose-page","gift-page"];
+const NO_BALLOON_PAGES=["glass-page","age-page","cake-page","rose-page","gift-page"];
 function spawnBalloon(preRoll,startDelay){
   if(NO_BALLOON_PAGES.includes(currentPage))return;
   const box=$("balloons");
@@ -812,6 +862,9 @@ function loadSharedLink(){
   }
   birthdayName=name.slice(0,50);
   birthdayDate=date;
+  const born=Number(params.get("y"));
+  birthYear=born>=1920&&born<y?born:0;
+  $("born").value=birthYear||"";
   $("person").value=birthdayName;
   $("year").value=String(y);
   updateDays();
@@ -834,9 +887,9 @@ function init3d() {
       ren.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
       const scene = new TH.Scene(), cam = new TH.PerspectiveCamera(36, 1, .1, 50);
       cam.position.set(0, 2.1, 6.6); cam.lookAt(0, .5, 0);
-      scene.add(new TH.HemisphereLight(0xffd6dc, 0x2a0a14, .95));
-      const key = new TH.DirectionalLight(0xfff0e6, 1.15); key.position.set(3, 5, 5); scene.add(key);
-      const rim = new TH.PointLight(0xff4d79, 1.5, 12); rim.position.set(-3, 2, -3); scene.add(rim);
+      scene.add(new TH.HemisphereLight(0xffffff, 0x6b5560, .85));
+      const key = new TH.DirectionalLight(0xfffaf5, .55); key.position.set(3, 5, 5); scene.add(key);
+      const rim = new TH.PointLight(0xffc2d1, .4, 12); rim.position.set(-3, 2, -3); scene.add(rim);
       const plant = new TH.Group(); scene.add(plant);
       const green = new TH.MeshStandardMaterial({ color: 0x2f9150, roughness: .55, side: TH.DoubleSide, depthWrite: true });
 
@@ -864,11 +917,13 @@ function init3d() {
         head.rotation.x = TILT * b;
       }
       const at = y => curve.getPoint((y + 1.75) / 2.95);
+      const thorns = [];
       [[-1.2, 1], [-.6, 4], [-.05, 2.3]].forEach(([y, a]) => {
-        const t = new TH.Mesh(new TH.ConeGeometry(.028, .11, 8), new TH.MeshStandardMaterial({ color: 0x6b7a32, roughness: .6 }));
-        const dir = new TH.Vector3(Math.cos(a), .35, Math.sin(a)).normalize(), off = dir.clone().multiplyScalar(.085);
+        const t = new TH.Mesh(new TH.ConeGeometry(.028, .11, 8).translate(0, .055, 0), new TH.MeshStandardMaterial({ color: 0x6b7a32, roughness: .6 }));
+        const dir = new TH.Vector3(Math.cos(a), .35, Math.sin(a)).normalize(), off = dir.clone().multiplyScalar(.035);
         t.quaternion.setFromUnitVectors(new TH.Vector3(0, 1, 0), dir);
         t.position.copy(at(y)).add(off); plant.add(t);
+        t.scale.setScalar(.001); thorns.push({ t, i: Math.round((y + 1.75) / 2.95 * 60) });
         att.push({ o: t, i: Math.round((y + 1.75) / 2.95 * 60), dx: off.x, dy: off.y, dz: off.z });
       });
 
@@ -933,7 +988,7 @@ function init3d() {
         plant.add(g); leaves.push(g);
       });
 
-      const HS = .62, head = new TH.Group();
+      const HS = .8, head = new TH.Group();
       head.position.set(0, 1.22, 0); plant.add(head);
       
       const rec = new TH.Mesh(new TH.SphereGeometry(.05, 16, 12), green); 
@@ -954,31 +1009,39 @@ function init3d() {
           if (v > .6) hw *= Math.sqrt(Math.max(0, 1 - ((v - .6) / .4) ** 2));
           const x = u * hw;
           q.setXYZ(i, x, v, -.9 * x * x * (.4 + v) + 4 * Math.max(0, v - .8) ** 2);
-          c.copy(c0).lerp(c1, Math.min(1, v * .85 + Math.abs(u) ** 3 * .25)); col.push(c.r, c.g, c.b);
+          c.copy(c0).lerp(c1, Math.min(1, v ** 4 * .9 + Math.abs(u) ** 5 * .7)); col.push(c.r, c.g, c.b);
         }
         g.setAttribute("color", new TH.Float32BufferAttribute(col, 3));
         g.computeVertexNormals(); return g;
       };
       const rings = [
-        { n: 7, r: [.08, .22], h: 1, tl: [5, 64], y: -0.04, d: 0, c: [0x7a0a24, 0xff6a8a] },
-        { n: 6, r: [.06, .16], h: .88, tl: [2, 46], y: -0.02, d: .08, c: [0x6a0820, 0xf5557a] },
-        { n: 5, r: [.04, .12], h: .74, tl: [-3, 30], y: 0, d: .16, c: [0x56061b, 0xe03f66] },
-        { n: 4, r: [.03, .08], h: .6, tl: [-6, 16], y: .02, d: .24, c: [0x430414, 0xc82050] },
-        { n: 3, r: [.02, .04], h: .46, tl: [-10, 4], y: .04, d: .32, c: [0x380310, 0xb01844] }
+        { n: 6, r: [.08, .22], h: 1, tl: [5, 64], y: -0.04, d: 0, c: [0xfff3e6, 0xe86a86] },
+        { n: 5, r: [.06, .16], h: .88, tl: [2, 46], y: -0.02, d: .08, c: [0xffeee4, 0xee7f98] },
+        { n: 5, r: [.04, .12], h: .74, tl: [-3, 30], y: 0, d: .16, c: [0xfde0dc, 0xf08ba1] },
+        { n: 4, r: [.03, .08], h: .6, tl: [-6, 16], y: .02, d: .24, c: [0xf9c6cc, 0xee849c] },
+        { n: 3, r: [.02, .04], h: .46, tl: [-10, 4], y: .04, d: .32, c: [0xf5b4be, 0xe9758f] }
       ], ps = [];
       rings.forEach((R, ri) => {
         const geo = petalGeo(...R.c), mat = new TH.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: TH.DoubleSide, transparent: false, depthWrite: true });
         for (let i = 0; i < R.n; i++) {
           const grp = new TH.Group(), m = new TH.Mesh(geo, mat), j = .9 + Math.random() * .2;
-          m.scale.set(R.h * .8 * j, R.h * j, R.h * j); grp.add(m); head.add(grp);
+          m.scale.set(R.h * .95 * j, R.h * j, R.h * j); grp.add(m); head.add(grp);
           ps.push({ grp, m, R, a: i / R.n * Math.PI * 2 + ri * .65 + Math.random() * .25, dl: R.d + i * .03 });
         }
       });
 
-      const core = new TH.Mesh(new TH.SphereGeometry(.18, 24, 18), new TH.MeshStandardMaterial({ color: 0x7a0a24, roughness: .7 }));
+      const core = new TH.Mesh(new TH.SphereGeometry(.18, 24, 18), new TH.MeshStandardMaterial({ color: 0xf2a0b0, roughness: .7 }));
       core.position.y = .08; core.scale.y = .85; head.add(core);
       head.traverse(o => { if (o.isMesh) o.renderOrder = 2; });
       rec.renderOrder = 1; rec.onBeforeRender = () => ren.clearDepth();
+      /* closed pink cup under the petals, so the stem never shows through the gaps */
+      const cup = new TH.Mesh(new TH.SphereGeometry(.23, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new TH.MeshStandardMaterial({ color: 0xe9849b, roughness: .65, side: TH.DoubleSide }));
+      cup.position.y = .05; cup.scale.y = .7; head.add(cup);
+      /* all green parts are painted first; the flower is always painted over them */
+      sepals.forEach(m => m.renderOrder = 1);
+      ps.forEach(p => p.m.renderOrder = 3);
+      cup.renderOrder = 3;
+      core.renderOrder = 2; core.onBeforeRender = () => ren.clearDepth();
 
       function size() {
         const w = cv.clientWidth || 300, h = cv.clientHeight || 350;
@@ -993,6 +1056,8 @@ function init3d() {
         const tt = (now - growStart) / 1000;
         if (bloomAmt !== lastB) { lastB = bloomAmt; rebuild(bloomAmt * bloomAmt * (3 - 2 * bloomAmt)); }
         stemMesh.geometry.setDrawRange(0, bloomAmt > 0 ? 58 * 48 : Math.floor(cl(tt / 2.2) * 58) * 48);
+        const grown = bloomAmt > 0 ? 58 : cl(tt / 2.2) * 58;
+        thorns.forEach(o => o.t.scale.setScalar(Math.max(eo((grown - o.i) / 8), .001)));
         leaves.forEach((g, i) => g.scale.setScalar(Math.max(eo(tt - 1.5 - i * .4) * g.userData.sc, .001)));
         head.scale.setScalar(Math.max(eo((tt - 2.3) / 1.3) * HS, .001));
         sepals.forEach(m => m.rotation.z = -.5 - .7 * bloomAmt);
@@ -1057,7 +1122,7 @@ document.querySelectorAll(".gift").forEach(g=>g.addEventListener("click",()=>{
 <script>
 /* shrink a page's content just enough to fit the phone screen */
 (()=>{
-  const phone=matchMedia("(max-width:600px)");
+  const phone=matchMedia("(max-width:600px),(max-height:500px) and (pointer:coarse)");
   function fit(){
     document.querySelectorAll(".page:not(.hidden)").forEach(page=>{
       const c=page.querySelector(".content");
@@ -1071,6 +1136,8 @@ document.querySelectorAll(".gift").forEach(g=>g.addEventListener("click",()=>{
   const ro=new ResizeObserver(()=>requestAnimationFrame(fit));
   document.querySelectorAll(".page,.page>.content").forEach(el=>ro.observe(el));
   addEventListener("resize",fit);
+  if(window.visualViewport)visualViewport.addEventListener("resize",fit);
+  if(document.fonts)document.fonts.ready.then(fit);
   addEventListener("focusout",()=>setTimeout(fit,100));
 })();
 </script>
@@ -1169,42 +1236,110 @@ c.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefau
 .fw{user-select:none;-webkit-user-select:none;position:relative;z-index:5;text-align:center;color:var(--ink)}
 .fw h2{margin:0;font-family:Pacifico,cursive;font-weight:400;font-size:25px;color:#d94f78}
 .fw>p{margin:6px 0 14px}
-.fwin{position:relative;width:min(340px,100%);aspect-ratio:17/21;margin:0 auto 20px;border:10px solid #fffaf0;border-radius:180px 180px 18px 18px;outline:3px solid var(--ink);overflow:hidden;box-shadow:0 14px 30px #4a22504d}
-.fwview{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:50px 18px 10px;color:#fff;background:radial-gradient(circle at 18% 82%,#ffd87a99 0 16px,transparent 30px),radial-gradient(circle at 78% 90%,#ff9ec499 0 22px,transparent 40px),radial-gradient(circle at 88% 62%,#9ed0ff77 0 10px,transparent 22px),linear-gradient(#161245,#52307a 62%,#c8628f)}
-.fwview .moon{position:absolute;top:42px;width:58px;height:58px;border-radius:50%;box-shadow:-15px 9px 0 0 #ffe9a8;transform:translate(9px,-5px);filter:drop-shadow(0 0 10px #ffd87a)}
-.fwview p{margin:30px 0 14px;font:400 23px/1.55 Pacifico,cursive}
-.fwview strong{font-size:19px;color:#ffe9a8}
-#fog{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;transition:opacity 1.2s}
-#fog.clear{opacity:0;pointer-events:none}
-#fwNext{visibility:hidden;font:inherit;font-weight:700;padding:12px 26px;border-radius:40px;border:3px solid var(--ink);background:#ffd66b;color:var(--ink);cursor:pointer}
+.pop-stage{position:relative;height:390px;margin-bottom:16px}
+#puff{position:absolute;inset:0;width:100%;border:0;background:none;padding:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;animation:hover 3.6s ease-in-out infinite}
+@keyframes hover{50%{translate:0 -10px}}
+#puff i{position:absolute;left:50%;top:43%;width:196px;height:236px;margin:-118px 0 0 -98px;border-radius:50% 50% 50% 50%/55% 55% 45% 45%;background:radial-gradient(ellipse at 30% 24%,#fff 0 3%,#ffffff8c 9%,transparent 22%),radial-gradient(circle at 38% 32%,#ffe1dc,#f3a9ab 30%,#cf6f87 58%,#8f3a66 86%,#e7a39a);box-shadow:inset -10px -14px 30px #5c1d4966,0 18px 40px #b4477a55,0 0 calc(var(--s,.35)*55px) #ffd98a;transform:scale(var(--s,.35));transition:transform .12s,box-shadow .12s}
+#puff i:before{content:"";position:absolute;left:50%;top:calc(100% - 3px);margin-left:-11px;border:11px solid transparent;border-top:0;border-bottom:16px solid #9c446a}
+#puff i:after{content:"";position:absolute;left:50%;top:calc(100% + 12px);width:34px;height:110px;margin-left:-17px;border-right:2px solid #c9973f;border-radius:50%}
+#puff.full i{animation:wob .1s infinite alternate}@keyframes wob{to{rotate:4deg}}
+.pop-stage:before,.pop-stage:after{content:"✦";position:absolute;color:#d9a441;font-size:24px;animation:spark 1.3s ease-in-out infinite alternate}
+.pop-stage:before{left:8%;top:18%}.pop-stage:after{right:9%;top:58%;animation-delay:.6s}
+.shard{position:absolute;left:50%;top:43%;width:10px;height:22px;border-radius:50% 2px;pointer-events:none;z-index:2}
+#popMsg{position:absolute;inset:25px 0;display:flex;flex-direction:column;justify-content:center;align-items:center;font:400 24px/1.6 Pacifico,cursive;border:1px solid #c9973f;border-radius:26px;background:#fffaf0e6;box-shadow:inset 0 0 0 6px #fffaf0,inset 0 0 0 7px #e5c276,0 20px 45px #7b3b6b33;opacity:0;scale:.3;transition:opacity .5s .2s,scale .7s .2s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+#popMsg strong{font:700 34px 'Dancing Script',cursive;color:#b8476f}
+.pop-stage.popped #puff{display:none}
+.pop-stage.popped #popMsg{opacity:1;scale:1}
+#fwNext{visibility:hidden;font:inherit;font-weight:700;padding:12px 26px;border-radius:40px;border:2px solid #e3c98a;background:linear-gradient(135deg,#d0507a,#b04c7c 55%,#8e5a9e);color:#fffaf0;cursor:pointer;box-shadow:inset 0 0 0 3px #fffaf0aa,0 10px 22px #b04c7c40}
+.wait{visibility:hidden!important}
+/* countdown: little calendar cards, matching the age page */
+#countdown{gap:12px}
+#countdown .timebox{display:flex;flex-direction:column-reverse;justify-content:flex-end;padding:0;overflow:hidden;background:var(--cream);border:3px solid var(--ink);border-radius:20px;box-shadow:5px 6px 0 var(--ink)}
+#countdown .timebox b{padding:10px 0 12px;color:#e83e76;line-height:1.2}
+#countdown .timebox small{display:block;padding:4px 0 3px;background:var(--berry);border-bottom:3px solid var(--ink);font:400 14px/1.5 'Pacifico',cursive;color:#fff;text-shadow:0 1px 0 var(--ink)}
+@media(max-width:600px){#countdown{gap:8px}#countdown .timebox{border-radius:16px;box-shadow:3px 4px 0 var(--ink)}#countdown .timebox small{font-size:12px}}
+/* shorter balloon stage and cards so text stays big on small phones */
+@media (max-width:600px),(max-height:500px) and (pointer:coarse){.pop-stage{height:min(390px,48svh);margin-bottom:10px}.cal{margin-bottom:8px}.born{margin-bottom:8px}}
+@media(max-height:500px) and (pointer:coarse){.page{padding-top:34px}.page:before,.page:after{height:32px;background-size:100px 32px}footer{display:none}}
+/* next-page buttons bounce in, then gently pulse */
+#unlockBtn:not(.wait):not(.hidden),#fwNext:not(.wait):not(.hidden),#ageNext:not(.wait):not(.hidden),#messageBtn:not(.wait):not(.hidden),#letterBtn:not(.wait):not(.hidden),#roseNext:not(.wait):not(.hidden){animation:btnIn .9s cubic-bezier(.2,1.6,.4,1) both,btnPulse 1.6s ease-in-out 1s infinite}
+@keyframes btnIn{from{opacity:0;translate:0 40px;scale:.4}}
+@keyframes btnPulse{50%{scale:1.04;filter:drop-shadow(0 0 10px #ff5d8fcc)}}
+/* premium gift boxes and cards */
+.gift{--c:#c94f76}.gift:nth-child(2){--c:#3f9f8b}.gift:nth-child(3){--c:#7b62c9}
+.gift i,.gift b{border:1px solid #e3c98a;border-radius:10px;background:linear-gradient(90deg,transparent 41%,#b8934a 41%,#f8e7b0 50%,#b8934a 59%,transparent 59%),linear-gradient(145deg,#fff5 0,transparent 45%,#0003),var(--c);box-shadow:inset 0 0 0 1px #fff5,0 10px 18px #4b23503d}
+.gift b:before{content:"";top:-22px;left:50%;right:auto;width:58px;height:22px;margin-left:-29px;background:radial-gradient(circle at 50% 70%,#f8e7b0 0 7px,transparent 8px),linear-gradient(145deg,#f8e7b0,#b8934a);clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,50% 70%,0 100%)}
+#wishes p.gift-note{border:1px solid #e3c98a;border-left:1px solid #e3c98a;border-radius:20px;background:linear-gradient(145deg,#fffdf8,#fff6ec);box-shadow:inset 0 0 0 4px #fffdf8,inset 0 0 0 5px #e3c98a80,inset 9px 0 0 var(--c),0 12px 26px #4b235026;padding:18px 18px 18px 24px}
 </style>
 <script>
 (function(){
-  const cv=document.getElementById("fog"),g=cv.getContext("2d"),next=document.getElementById("fwNext"),hint=document.getElementById("fwHint");
-  let last=null,cells=new Set();
+  const puff=document.getElementById("puff"),stage=puff.parentElement,next=document.getElementById("fwNext"),hint=document.getElementById("fwHint");
+  let size=.35,timer=null;
+  const draw=()=>{puff.style.setProperty("--s",size);puff.classList.toggle("full",size>.95);};
+  const stop=()=>{clearInterval(timer);timer=null;};
   window.resetGlass=function(){
     const n=document.getElementById("messageName"),t=n?n.textContent.trim():"";
     document.getElementById("fwName").textContent="Happy Birthday"+(t&&t!=="You"?" "+t:"")+" ♡";
-    cells=new Set();last=null;cv.classList.remove("clear");next.style.visibility="hidden";
-    hint.textContent="Wipe the foggy window with your finger";
-    g.globalCompositeOperation="source-over";g.clearRect(0,0,340,420);
-    g.fillStyle="rgba(226,229,240,.96)";g.fillRect(0,0,340,420);
-    for(let i=0;i<260;i++){const x=Math.random()*340,y=Math.random()*420,r=1+Math.random()*3;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle="rgba(255,255,255,.85)";g.fill();}
-    g.fillStyle="#7d6f96";g.font="30px Pacifico,cursive";g.textAlign="center";g.fillText("wipe me ♡",170,230);
+    stop();size=.35;draw();stage.classList.remove("popped");next.style.visibility="hidden";lock("fwNext");
+    hint.textContent="Press and hold the balloon to blow it up";
   };
-  const done=()=>{cv.classList.add("clear");next.style.visibility="visible";hint.textContent="There it is ✨";};
-  function wipe(e){
-    const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*340/r.width,y=(e.clientY-r.top)*420/r.height;
-    const from=last||[x,y];
-    g.globalCompositeOperation="destination-out";g.lineCap="round";g.lineWidth=58;g.strokeStyle="#000";
-    g.beginPath();g.moveTo(from[0],from[1]);g.lineTo(x+.1,y);g.stroke();last=[x,y];
-    cells.add((x/48|0)+","+(y/48|0));
-    if(cells.size>=26)done();
+  function burst(){
+    for(let i=0;i<40;i++){
+      const e=document.createElement("span"),a=i/40*Math.PI*2,r=110+Math.random()*130;
+      e.className="shard";e.style.background=["#f3a9ab","#cf6f87","#f9e3a0","#c9973f"][i%4];
+      stage.appendChild(e);
+      e.animate([{transform:"translate(-50%,-50%) scale(1.4)",opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r+60}px) rotate(${Math.random()*720}deg) scale(.3)`,opacity:0}],{duration:900+Math.random()*600,easing:"cubic-bezier(.1,.8,.3,1)",fill:"forwards"}).onfinish=()=>e.remove();
+    }
   }
-  cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);last=null;wipe(e);});
-  cv.addEventListener("pointermove",e=>{if(cv.hasPointerCapture(e.pointerId))wipe(e);});
-  cv.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();done();}});
-  next.addEventListener("click",()=>showPage("cake-page"));
+  function blow(){
+    if(timer)return;
+    timer=setInterval(()=>{
+      size=Math.min(size+.025,1.2);draw();
+      if(size>=1.2){
+        stop();stage.classList.add("popped");burst();makeConfetti();
+        next.style.visibility="visible";unlock("fwNext",900);hint.textContent="";
+      }
+    },60);
+  }
+  puff.addEventListener("pointerdown",e=>{puff.setPointerCapture(e.pointerId);blow();});
+  ["pointerup","pointercancel"].forEach(t=>puff.addEventListener(t,stop));
+  puff.addEventListener("contextmenu",e=>e.preventDefault());
+  puff.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();blow();}});
+  next.addEventListener("click",()=>{
+    if(!birthYear){showPage("cake-page");return;}
+    showAge();
+  });
+  const $id=id=>document.getElementById(id),line=$id("ageLine");
+  let calTimer=0;
+  function flipTo(age){
+    const num=$id("calNum"),year=$id("calYear"),box=$id("bornBox");
+    clearInterval(calTimer);
+    box.classList.remove("show");lock("ageNext");line.textContent="Turning back the calendar…";
+    let i=0;num.textContent=0;year.textContent=birthYear;
+    calTimer=setInterval(()=>{
+      if(currentPage!=="age-page"){clearInterval(calTimer);return;}
+      if(i<age){
+        num.textContent=++i;year.textContent=birthYear+i;
+        num.classList.remove("flip");void num.offsetWidth;num.classList.add("flip");
+        return;
+      }
+      clearInterval(calTimer);
+      /* age has landed: now drop in the birth year, digit by digit */
+      $id("bornYear").innerHTML=[...String(birthYear)].map((d,n)=>`<i style="animation-delay:${n*.22}s,${1.6+n*.15}s">${d}</i>`).join("");
+      box.classList.add("show");makeConfetti();unlock("ageNext",1500);
+      line.textContent="The year the world got a little brighter ♡";
+    },Math.max(3200/Math.max(age,1),90));
+  }
+  function showAge(){
+    const age=Number(birthdayDate.slice(0,4))-birthYear;
+    $id("ageName").textContent=birthdayName;
+    $id("cal").setAttribute("aria-label",age+" years old, born in "+birthYear);
+    showPage("age-page");
+    flipTo(age);
+  }
+  /* tap the calendar to watch it again */
+  $id("cal").addEventListener("click",()=>flipTo(Number(birthdayDate.slice(0,4))-birthYear));
+  document.getElementById("ageNext").addEventListener("click",()=>showPage("cake-page"));
 })();
 </script>
 </body>
