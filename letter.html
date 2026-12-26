@@ -159,14 +159,11 @@ iframe{display:block}
 .gal{margin:0 0 14px}.gal img{width:100%;max-height:52vh;object-fit:contain;border-radius:14px;border:1px solid var(--line);background:var(--fill)}.gal figcaption{margin-top:8px;color:var(--tx2);min-height:22px}
 #s6 .btns{margin-bottom:14px}
 #gl{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.ph{position:relative;width:64px;height:64px;padding:0;border-radius:10px;overflow:hidden}.ph img{width:100%;height:100%;object-fit:cover}.ph b{position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:13px;line-height:20px}
-#mp{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(320px,calc(100vw - 20px));z-index:41}
-.mrow .btn{padding:11px 6px;font-size:13px}
 </style>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas><div class="moon" aria-hidden="true"></div>
-<div class="tools hidden" id="tools" role="group" aria-label="Reading options"><button id="fm" aria-label="Smaller text">A−</button><button id="fp" aria-label="Larger text">A+</button><button id="ff" aria-label="Change font style">Aa</button><button id="fo" class="hidden" aria-label="Music on or off" aria-pressed="true">🔊</button><button id="fa" class="hidden" aria-label="Show or hide music player">🎵</button></div>
-<div class="hidden" id="mp"></div>
+<div class="tools hidden" id="tools" role="group" aria-label="Reading options"><button id="fm" aria-label="Smaller text">A−</button><button id="fp" aria-label="Larger text">A+</button><button id="ff" aria-label="Change font style">Aa</button></div>
 
 <main class="glass gen" id="gen">
   <h1>Write a love letter</h1>
@@ -182,9 +179,6 @@ iframe{display:block}
   <label class="field"><span>Your message (empty = default)</span><textarea id="msg" placeholder="Write from the heart…"></textarea></label>
   <label class="field"><span>Reasons I love you (optional)</span><textarea id="rs" placeholder="One reason per line"></textarea><small>Leave empty and 5 random reasons from our 100 built-in ones are shown. Or write your own (up to 30): 5 random ones are shown.</small></label>
   <div class="field"><span>Photos (optional, up to 8)</span><input id="ph" type="file" accept="image/*" multiple><div id="gl"></div><textarea id="gcap" placeholder="Captions, one per line, same order as the photos"></textarea><small id="upS" role="status">Photos are uploaded to your Cloudinary account.</small></div>
-  <div class="field"><span>Song</span><div class="btns mrow"><button type="button" class="btn ghost" id="mSp"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><circle cx="12" cy="12" r="12" fill="#1DB954"/><path d="M5.5 9.2c4.3-1.2 9-.9 12.9 1.3M6.3 12.6c3.6-1 7.3-.7 10.4 1.1M7.2 15.7c2.9-.8 5.6-.5 8.1.9" stroke="#000" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>Spotify</button><button type="button" class="btn ghost" id="mYt"><svg viewBox="0 0 24 17" width="22" height="16" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><rect width="24" height="17" rx="4.5" fill="#FF0000"/><path d="M9.6 4.8v7.4L16 8.5z" fill="#fff"/></svg>YouTube</button></div><small id="muS" role="status"></small>
-    <div class="btns mrow" style="margin-top:8px"><button type="button" class="btn ghost" id="mPaste">📋 Paste copied link</button><button type="button" class="btn ghost" id="mDef">Default song</button><button type="button" class="btn ghost" id="mNone">No song</button></div>
-    <input id="mu" type="url" inputmode="url" placeholder="…or paste a Spotify / YouTube link here" style="margin-top:8px"><small>Pick a song on Spotify or YouTube, tap Share → Copy link, then come back here. The link is picked up automatically (or tap “Paste copied link”).</small></div>
   <label class="field"><span>My promises (optional)</span><textarea id="pr" placeholder="One promise per line"></textarea><small>Leave empty to use our default promises. Or write your own (up to 12).</small></label>
   <label class="field"><span>Mini quiz (optional)</span><textarea id="zs" placeholder="One question per line:&#10;Where did we first meet? | At school | Online | At a party"></textarea><small>Leave empty to use 4 default quiz questions. Or write your own: question | right answer | wrong answer | wrong answer (up to 12; 4 random ones are asked).</small></label>
   <div class="field"><span>Save the date (optional)</span><div class="row"><input id="d" type="date" aria-label="Date"><input id="dt" placeholder="Title e.g. Our first date"></div></div>
@@ -223,11 +217,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* ===== Cloudinary: fill these two once (see the guide), then save the file ===== */
 const CLOUD_NAME = "rtsk9llp";      // e.g. "dxyz123abc"
 const UPLOAD_PRESET = "loveletter";   // name of your UNSIGNED upload preset
-let GAL = [], SONG = "y:2Vv-BfVoq4g";  // default song: Ed Sheeran - Perfect (YouTube)
-const musicRef = u => { u = (u || "").trim(); let m;
-  if ((m = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|music\.youtube\.com\/watch\?(?:.*&)?v=)([\w-]{11})/))) return "y:" + m[1];
-  if ((m = u.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|episode)\/(\w+)/))) return "s:" + m[1] + "/" + m[2];
-  return ""; };
+let GAL = [];
 const gUrl = (p, t) => `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/${t},q_auto,f_auto/${p}`;
 const L = {
  en: { hey: n => `Hey ${n},`, intro: "Someone left a message for you among the stars.", open: "Open your letter", cont: "Continue", why: "Reasons I love you", whyH: "Touch each star to reveal it", tap: "Touch to reveal", quiz: "How well do you know me?", qn: (i, n) => `Question ${i} of ${n}`, ok: "Right! 💖", bad: "Not quite, try again 😜", yes: "Yes ❤️", no: "No", win: "I knew it!", fin: "Our forever begins today 🥰\nI love you today, tomorrow and always ♾️", save: "Save the date", gcal: "Google Calendar", ph: "Want to say something back? 💭", wa: "Send on WhatsApp", sig: "Yours always 🫶", dtt: "Our day ❤️", sent: "I said YES! 🥹", from: n => `From ${n}`, demoOnly: "Demo only, nothing sent",
@@ -344,7 +334,7 @@ function collect() {
   return { to: $("to").value.trim(), from: $("from").value.trim(), wa: $("cc").value + $("wa").value.replace(/\D/g, "").replace(/^0+/, ""), l: $("lang").value, t: theme,
     m: $("msg").value.trim(), q: $("q").value.trim(), r: lines("rs").slice(0, 30),
     z: lines("zs").map(s => s.split("|").map(p => p.trim()).filter(Boolean)).filter(a => a.length >= 3).slice(0, 12),
-    d: $("d").value, dt: $("dt").value.trim(), p: $("paper").value, e: $("eff").value, pr: lines("pr").slice(0, 12), n: $("nt").checked ? 1 : "", g: GAL.slice(), gc: $("gcap").value.split("\n").map(t => t.trim()).slice(0, GAL.length), a: SONG };
+    d: $("d").value, dt: $("dt").value.trim(), p: $("paper").value, e: $("eff").value, pr: lines("pr").slice(0, 12), n: $("nt").checked ? 1 : "", g: GAL.slice(), gc: $("gcap").value.split("\n").map(t => t.trim()).slice(0, GAL.length) };
 }
 const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))));
@@ -412,17 +402,6 @@ $("ph").onchange = async e => { const fs = [...e.target.files].slice(0, 8 - GAL.
   for (const f of fs) { $("upS").textContent = `Uploading photo ${GAL.length + 1}…`;
     try { GAL.push(await up(await shrink(f), "image")); drawGal(); } catch (x) { $("upS").textContent = "Upload failed: " + x.message; return; } }
   $("upS").textContent = `${GAL.length} photo(s) ready ✓`; live(); };
-const songTxt = () => { $("muS").textContent = !SONG ? "No song" : SONG === "y:2Vv-BfVoq4g" ? "Default: Ed Sheeran – Perfect (YouTube)" : "Your song: " + (SONG[0] === "y" ? "YouTube video" : "Spotify " + SONG.slice(2).split("/")[0]) + " ✓"; };
-const setSong = u => { const r = musicRef(u); if (!r) return false; SONG = r; $("mu").value = ""; songTxt(); live(); return true; };
-let pend = false;
-const tryPaste = async () => { try { if (!setSong(await navigator.clipboard.readText())) $("muS").textContent = "No Spotify/YouTube link found in your clipboard. Copy a song link first."; } catch { $("muS").textContent = "Couldn’t read the clipboard. Paste the link in the box below."; } };
-const goSite = u => { pend = true; open(u, "_blank", "noopener"); };
-$("mSp").onclick = () => goSite("https://open.spotify.com/search"); $("mYt").onclick = () => goSite("https://www.youtube.com/");
-$("mPaste").onclick = () => { pend = false; tryPaste(); };
-$("mDef").onclick = () => { SONG = "y:2Vv-BfVoq4g"; songTxt(); live(); }; $("mNone").onclick = () => { SONG = ""; songTxt(); live(); };
-$("mu").addEventListener("input", () => { const v = $("mu").value.trim(); if (v && !setSong(v)) $("muS").textContent = "Not recognised. Use a Spotify (track, album, playlist) or YouTube video link."; });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && pend) { pend = false; tryPaste(); } });
-songTxt();
 $("eff").onchange = () => { document.documentElement.dataset.e = $("eff").value; };
 let pt; const live = () => { if ($("pvw").classList.contains("hidden")) return; clearTimeout(pt); pt = setTimeout(async () => { const c = collect(); c.to = c.to || "Maya"; if (c.wa.length < 7) c.wa = "0"; const cfg = "<scr" + "ipt>window.__PV=" + JSON.stringify(c).replace(/</g, "\\u003c") + "</scr" + "ipt></head>"; $("pvf").srcdoc = SRC.replace("</head>", () => cfg); }, 700); };
 $("gen").addEventListener("input", live); $("gen").addEventListener("change", live); $("sw").addEventListener("click", live);
@@ -448,24 +427,12 @@ function startLetter(c) {
   doc.style.removeProperty("--fs"); doc.style.removeProperty("--mf"); doc.removeAttribute("data-f"); $("ff").style.fontFamily = ""; $("tools").classList.remove("hidden");
   $("fm").onclick = () => doc.style.setProperty("--fs", fs = Math.max(.8, fs - .1)); $("fp").onclick = () => doc.style.setProperty("--fs", fs = Math.min(1.6, fs + .1)); $("ff").onclick = () => { fi = (fi + 1) % FM.length; if (fi) { doc.style.setProperty("--mf", FM[fi]); doc.dataset.f = "1"; } else { doc.style.removeProperty("--mf"); doc.removeAttribute("data-f"); } $("ff").style.fontFamily = fi ? FM[fi] : ""; const nm = ["Default", "Clean", "Script", "Handwritten", "Rounded", "Classic"][fi]; let tt = $("ftoast"); if (!tt) { tt = document.createElement("div"); tt.id = "ftoast"; tt.style.cssText = "position:fixed;left:10px;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:45;padding:6px 14px;border-radius:999px;font:600 14px var(--sans);background:var(--glass);color:var(--tx);border:1px solid var(--line);backdrop-filter:blur(8px);transition:opacity .3s"; document.body.append(tt); } tt.textContent = "Font: " + nm; tt.style.opacity = 1; clearTimeout(tt._t); tt._t = setTimeout(() => tt.style.opacity = 0, 1400); };
   $("tell").classList.toggle("hidden", !c.n);
-  let mf = null, msrc = "", mk = "", mon = true;
-  const setMus = on => { mon = on; $("fo").textContent = on ? "🔊" : "🔇"; $("fo").setAttribute("aria-pressed", on); };
-  $("fo").classList.add("hidden"); setMus(true);
-  $("fo").onclick = () => { if (!mf) return; const on = !mon; setMus(on);
-    if (mk === "y") mf.contentWindow.postMessage(JSON.stringify({ event: "command", func: on ? "playVideo" : "pauseVideo", args: [] }), "*");
-    else mf.src = on ? msrc : "about:blank"; };
-  $("fa").classList.add("hidden"); $("mp").classList.add("hidden"); $("mp").innerHTML = ""; $("fa").onclick = () => $("mp").classList.toggle("hidden");
-  function playMusic() { const k = c.a.split(":"); let src, h = 152;
-    if (k[0] === "y") { src = `https://www.youtube.com/embed/${k[1]}?autoplay=1&loop=1&playlist=${k[1]}&playsinline=1&enablejsapi=1`; h = 169; }
-    else if (k[0] === "s") { src = `https://open.spotify.com/embed/${k[1]}`; h = /^track/.test(k[1]) ? 152 : 232; }
-    else return;
-    const f = document.createElement("iframe"); f.src = src; f.height = h; f.title = "Music"; f.allow = "autoplay; encrypted-media"; f.style.cssText = "width:100%;border:0;border-radius:12px"; $("mp").append(f); $("mp").classList.remove("hidden"); $("fa").classList.remove("hidden"); mf = f; msrc = src; mk = k[0]; setMus(true); $("fo").classList.remove("hidden"); }
   clearInterval(timer); timer = setInterval(() => fx(Math.random() < .5 ? "✨" : "💖", 12 + Math.random() * 10), 1600);
 
   const order = ["s0", "s1", c.r.length && "s2", c.pr.length && "s5", c.g.length && "s6", c.z.length && "s3", "s4"].filter(Boolean);
   let at = 0;
   const go = () => { at++; document.querySelectorAll(".step").forEach(s => s.classList.toggle("on", s.id === order[at])); if (order[at] === "s3") quiz(); if (order[at] === "s5") promises(); if (order[at] === "s6") gallery(); scrollTo(0, 0); const h = $(order[at]).querySelector("h1,h2,.dear"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
-  $("open").onclick = () => { $("open").disabled = true; $("srmsg").textContent = c.m || T.dm; if (c.a && !c.pv) playMusic(); $("s0").classList.add("opening"); setTimeout(() => { go(); typeInto($("typed"), c.m || T.dm, 38, () => { $("caret").remove(); $("signoff").classList.add("show"); $("c1").classList.add("show"); }); }, reduce ? 0 : 750); };
+  $("open").onclick = () => { $("open").disabled = true; $("srmsg").textContent = c.m || T.dm; $("s0").classList.add("opening"); setTimeout(() => { go(); typeInto($("typed"), c.m || T.dm, 38, () => { $("caret").remove(); $("signoff").classList.add("show"); $("c1").classList.add("show"); }); }, reduce ? 0 : 750); };
   $("c1").onclick = go; $("c2").onclick = go; $("c3").onclick = go;
   let gi = 0; const gShow = () => { const cap = (c.gc && c.gc[gi]) || ""; $("gi").src = gUrl(c.g[gi], "w_900"); $("gi").alt = cap || `${gi + 1} / ${c.g.length}`; $("gc").textContent = cap; };
   $("gp").onclick = () => { gi = (gi + c.g.length - 1) % c.g.length; gShow(); }; $("gn").onclick = () => { gi = (gi + 1) % c.g.length; gShow(); }; $("c4").onclick = go;
